@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace WFA
 {
@@ -11,13 +7,17 @@ namespace WFA
     #region プロパティ
 
     /// <summary>
-    /// CSV変換後リスト
+    /// XML_CSV変換後リスト
     /// </summary>
     public List<string> Xml2CsvList { get; set; }
     /// <summary>
-    /// CSV変換後階層順要素情報リスト
+    /// XML_CSV変換後階層順要素情報リスト
     /// </summary>
     public List<string> ElemInfo2CsvList { get; set; }
+    /// <summary>
+    /// HTML_XML変換後リスト
+    /// </summary>
+    public List<string> Html2XmlList { get; set; }
 
     /// <summary>
     /// フルパスカラムディクショナリ
@@ -83,6 +83,7 @@ namespace WFA
       // プロパティ初期化
       Xml2CsvList = new List<string>();
       ElemInfo2CsvList = new List<string>();
+      Html2XmlList = new List<string>();
 
       FullPathColDic = new Dictionary<int, string>();
       ElemNmColDic = new Dictionary<int, string>();

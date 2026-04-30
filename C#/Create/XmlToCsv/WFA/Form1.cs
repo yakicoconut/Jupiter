@@ -1,13 +1,14 @@
 ﻿using System;
-using System.Windows.Forms;
-using System.IO;
-using System.Xml;
 using System.Collections.Generic;
-using System.Text;
-using Microsoft.VisualBasic.FileIO;
-using System.Xml.XPath;
-using System.Xml.Linq;
+using System.IO;
 using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+using System.Xml;
+using System.Xml.Linq;
+using System.Xml.XPath;
+using HtmlAgilityPack;
+using Microsoft.VisualBasic.FileIO;
 
 namespace WFA
 {
@@ -54,6 +55,11 @@ namespace WFA
     // StringReader設定
     XmlReaderSettings xmlSet;
 
+    // タブ文字
+    const char TAB = '\t';
+    // カンマ文字
+    const char COMM = ',';
+
     #endregion
 
 
@@ -93,9 +99,43 @@ namespace WFA
     }
     #endregion
 
-    #region CSV出力ボタン押下イベント
+
+    #region HTML→XMLボタン押下イベント
     /// <summary>
-    /// CSV出力ボタン押下イベント
+    /// HTML→XMLボタン押下イベント
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    private void btHtmlToXml_Click(object sender, EventArgs e)
+    {
+      bool bRet = true;
+      // 対象パス
+      string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
+      // ファイル名称取得
+      string tgtName = Path.GetFileName(tgtPath);
+      // データセットクラスインスタンス生成
+      DataStore ds = new DataStore();
+
+      // Html採掘メソッド使用
+      bRet = MiningHtml(ds, tgtPath);
+      if (!bRet) return;
+
+      // XML出力
+      using (StreamWriter swSub = new StreamWriter(tgtName + ".xml", false, Encoding.UTF8))
+      {
+        // 階層数分ループ
+        for (int i = 0; i < ds.Html2XmlList.Count; i++)
+        {
+          // 階層順要素情報リスト
+          swSub.WriteLine(ds.Html2XmlList[i]);
+        }
+      }
+    }
+    #endregion
+
+    #region XML→CSVボタン押下イベント
+    /// <summary>
+    /// XML→CSVボタン押下イベント
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
@@ -104,18 +144,14 @@ namespace WFA
       bool bRet = true;
       // 対象パス
       string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
+      // ファイル名称取得
+      string tgtName = Path.GetFileName(tgtPath);
       // データセットクラスインスタンス生成
       DataStore ds = new DataStore();
 
       // Xml採掘メソッド使用
       bRet = MiningXml(ds, tgtPath);
-      if (!bRet)
-      {
-        return;
-      }
-
-      // ファイル名称取得
-      string tgtName = Path.GetFileName(tgtPath);
+      if (!bRet) return;
 
       // CSV出力
       using (StreamWriter swMain = new StreamWriter(tgtName + ".csv", false, Encoding.UTF8))
@@ -133,13 +169,13 @@ namespace WFA
     }
     #endregion
 
-    #region XML復元ボタン押下イベント
+    #region CSV→XMLボタン押下イベント
     /// <summary>
-    /// XML復元ボタン押下イベント
+    /// CSV→XMLボタン押下イベント
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
-    private void btRestoreCsv_Click(object sender, EventArgs e)
+    private void btCsvToXml_Click(object sender, EventArgs e)
     {
       // 対象パス
       string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
@@ -245,15 +281,160 @@ namespace WFA
     #endregion
 
 
+    #region Html採掘メソッド
+    /// <summary>
+    /// Html採掘メソッド
+    /// </summary>
+    /// <param name="ds">データストア</param>
+    /// <param name="tgtPath">対象パス</param>
+    /// <returns>処理成否</returns>
+    private bool MiningHtml(DataStore ds, string tgtPath)
+    {
+      bool bRet;
+
+      // 文字列文字コード変換メソッド使用
+      Encoding enc = Str2Enc(cbChcp.Text);
+
+      try
+      {
+        // Html読込み
+        HtmlAgilityPack.HtmlDocument doc = new HtmlAgilityPack.HtmlDocument();
+        doc.Load(tgtPath, enc);
+        // 先頭要素取得
+        IEnumerable<HtmlNode> lstHtmlNode = doc.DocumentNode.Descendants();
+        HtmlNode topNode = lstHtmlNode.FirstOrDefault();
+
+        // Html要素解析メソッド使用
+        bRet = AnlHtmlElem(ds, 0, topNode);
+      }
+      catch (Exception ex)
+      {
+        MessageBox.Show(ex.ToString());
+        bRet = false;
+      }
+
+      return bRet;
+    }
+    #endregion
+
+    #region Html要素解析メソッド
+    /// <summary>
+    /// Html要素解析メソッド
+    /// </summary>
+    /// <param name="ds">データストア</param>
+    /// <param name="dpth">現在階層数</param>
+    /// <param name="node">処理対象要素</param>
+    /// <returns>処理成否</returns>
+    private bool AnlHtmlElem(DataStore ds, int dpth, HtmlNode node)
+    {
+      bool bRet = true;
+      string idnt = new string(TAB, dpth);
+
+      try
+      {
+        // ノードタイプ分岐
+        switch (node.NodeType)
+        {
+          case HtmlNodeType.Element:
+            // 要素内属性取得メソッド使用
+            string atrrs = GetAttrs(node);
+
+            // 開始タグリスト追加
+            ds.Html2XmlList.Add($"{idnt}<{node.Name}{atrrs}>");
+
+            // 子ノードループ
+            foreach (HtmlNode x in node.ChildNodes)
+            {
+              // Html要素解析メソッド使用(再帰呼び出し)
+              AnlHtmlElem(ds, dpth + 1, x);
+            }
+
+            // 終了タグリスト追加
+            ds.Html2XmlList.Add($"{idnt}</{node.Name}>");
+            break;
+
+          case HtmlNodeType.Text:
+            // テキストノードトリム
+            string trmTxt = node.InnerText.Trim();
+            if (string.IsNullOrEmpty(trmTxt)) break;
+
+            // CDATAエスケープ判定メソッド使用
+            string txt = trmTxt;
+            if (NeedsCData(trmTxt))
+            {
+              // CDATAエスケープ
+              txt = $"<![CDATA[{trmTxt}]]>";
+            }
+
+            // リスト追加
+            ds.Html2XmlList.Add($"{idnt}{txt}");
+            break;
+
+          case HtmlNodeType.Comment:
+          case HtmlNodeType.Document:
+          default:
+            break;
+        }
+      }
+      catch (Exception ex)
+      {
+        MessageBox.Show(ex.ToString());
+        bRet = false;
+      }
+
+      return bRet;
+    }
+    #endregion
+
+    #region CDATAエスケープ判定メソッド
+    /// <summary>
+    /// CDATAエスケープ判定メソッド
+    /// </summary>
+    /// <param name="tgtTxt"></param>
+    /// <returns>CDATAエスケープ要否</returns>
+    private bool NeedsCData(string tgtTxt)
+    {
+      // XML上エスケープが必要な文字を含むかどうか
+      return tgtTxt.Contains("<") ||
+             tgtTxt.Contains("&") ||
+             tgtTxt.Contains("]]>");
+    }
+    #endregion
+
+    #region 要素内属性取得メソッド
+    /// <summary>
+    /// 要素内属性取得メソッド
+    /// </summary>
+    /// <param name="node">対象要素</param>
+    /// <returns>属性文字列</returns>
+    private string GetAttrs(HtmlNode node)
+    {
+      // 属性要素でない場合、終了
+      string retAttrs = string.Empty;
+      if (!node.HasAttributes) return retAttrs;
+
+      // 対象要素内属性ループ
+      foreach (HtmlAttribute x in node.Attributes)
+      {
+        // 返却用文字列追加
+        retAttrs += $" {x.Name}=\"{x.Value}\"";
+      }
+
+      return retAttrs;
+    }
+    #endregion
+
+
     #region Xml採掘メソッド
     /// <summary>
     /// Xml採掘メソッド
     /// </summary>
     /// <param name="ds">データストア</param>
     /// <param name="tgtPath">対象パス</param>
+    /// <returns>処理成否</returns>
     private bool MiningXml(DataStore ds, string tgtPath)
     {
-      bool bRet = true;
+      bool bRet;
 
       // 文字列文字コード変換メソッド使用
       Encoding enc = Str2Enc(cbChcp.Text);
@@ -268,7 +449,7 @@ namespace WFA
           // ノードループ
           while (xmlRdr.Read())
           {
-            // ノードタイプで分岐
+            // ノードタイプ分岐
             switch (xmlRdr.NodeType)
             {
               case XmlNodeType.Element: // 開始タグ
@@ -284,41 +465,44 @@ namespace WFA
                 // 合計行数インクリメント
                 ds.TotalRowNum++;
 
-                // 要素解析メソッド使用
+                // Xml要素解析メソッド使用
                 bRet = AnlXmlElem(ds, depNum, elemNm);
-                if (!bRet)
-                {
-                  return bRet;
-                }
+                if (!bRet) return false;
 
                 // 要素情報解析メソッド使用
                 bRet = AnlXmlElemInfo(ds, isEmptyElem, depNum, elemNm);
-                if (!bRet)
-                {
-                  return bRet;
-                }
+                if (!bRet) return false;
 
                 // 現在階層数を前回階層変数に引継ぎ
                 ds.PreDepthNum = depNum;
 
                 /* 属性系 */
                 // 属性がない場合
-                if (!hasAttr)
-                {
-                  break;
-                }
+                if (!hasAttr) break;
 
                 // 属性解析メソッド使用
                 bRet = AnlXmlAttr(ds, xmlRdr);
-                if (!bRet)
-                {
-                  return bRet;
-                }
+                if (!bRet) return false;
                 break;
 
-              case XmlNodeType.Text: // 値
+              case XmlNodeType.Text:  // 値
+              case XmlNodeType.CDATA: // 値(CDATA)
+                /*
+                 * TODO:ValueとValueの間に要素がある場合、ノードループ上、
+                 *      「hoge」と「piyo」は別Value扱いとなるため、対策が必要
+                 *        <a>
+                 *          hoge
+                 *          <b>
+                 *            fuga
+                 *          </b>
+                 *          piyo
+                 *        </a>
+                 *      一旦、ディクショナリにキーがすでに登録されている場合、スキップし、破棄とする
+                 */
+                if (ds.ValColDic.ContainsKey(ds.TotalRowNum)) break;
+
                 // 値カラムディクショナリ追加
-                ds.ValColDic.Add(ds.TotalRowNum, string.Format("\"{0}\"", xmlRdr.Value));
+                ds.ValColDic.Add(ds.TotalRowNum, string.Format("\"{0}\"", xmlRdr.Value.Trim()));
                 break;
 
               case XmlNodeType.Comment: // コメントタグ
@@ -334,10 +518,6 @@ namespace WFA
 
         // CSV変換後リスト追加メソッド使用
         bRet = AddConvdCsvList(ds);
-        if (!bRet)
-        {
-          return bRet;
-        }
       }
       catch (Exception ex)
       {
@@ -349,15 +529,15 @@ namespace WFA
     }
     #endregion
 
-    #region 要素解析メソッド
+    #region Xml要素解析メソッド
     /// <summary>
-    /// 要素解析メソッド
+    /// Xml要素解析メソッド
     /// </summary>
     /// <param name="ds">データストア</param>
-    /// <param name="depNum">現在階層数</param>
+    /// <param name="dpth">現在階層数</param>
     /// <param name="elemNm">要素名称</param>
-    /// <returns>成否</returns>
-    private bool AnlXmlElem(DataStore ds, int depNum, string elemNm)
+    /// <returns>処理成否</returns>
+    private bool AnlXmlElem(DataStore ds, int dpth, string elemNm)
     {
       bool bRet = true;
 
@@ -366,7 +546,7 @@ namespace WFA
         #region 階層数処理
 
         // 前回階層との差を取得
-        int calcI = depNum - ds.PreDepthNum;
+        int calcI = dpth - ds.PreDepthNum;
         // 前回より深くなった場合は「1」を設定
         int depI = calcI <= 0 ? calcI : 1;
 
@@ -397,7 +577,7 @@ namespace WFA
         ds.FullPathColDic.Add(ds.TotalRowNum, string.Format("\"{0}\"", fullPathStr));
 
         // 要素階層数カラムディクショナリ追加
-        ds.ElemDepthColDic.Add(ds.TotalRowNum, depNum.ToString());
+        ds.ElemDepthColDic.Add(ds.TotalRowNum, dpth.ToString());
 
         // 要素名称カラムディクショナリ追加
         ds.ElemNmColDic.Add(ds.TotalRowNum, elemNm);
@@ -436,7 +616,7 @@ namespace WFA
         }
 
         // 要素の階層数分カンマをつけて空白パディング
-        string depElemColStr = string.Format("{0}{1}", new string(',', depNum), elemNm);
+        string depElemColStr = string.Format("{0}{1}", new string(COMM, depNum), elemNm);
 
         // 階層順要素情報階層カラムディクショナリ追加
         ds.DpElemInfoElemColDic.Add(ds.TotalRowNum, depElemColStr);
