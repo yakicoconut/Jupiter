@@ -232,7 +232,6 @@
       // 
       this.cbxActvPrc.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-      this.cbxActvPrc.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
       this.cbxActvPrc.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
       this.cbxActvPrc.FormattingEnabled = true;
       this.cbxActvPrc.Location = new System.Drawing.Point(33, 173);

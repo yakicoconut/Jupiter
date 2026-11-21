@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -50,8 +51,10 @@ namespace WFA
       opacityUp = double.Parse(_comLogic.GetConfigValue("OpacityUp", "0.2"));
       // 不透明度減少値
       opacityDown = double.Parse(_comLogic.GetConfigValue("OpacityDown", "0.2"));
-
+      // コピー対象
       copyTgt = _comLogic.GetConfigValue("CopyTgt", string.Empty);
+      // 除外プロセスリスト
+      LstOmitProc = _comLogic.GetConfigValue("LstOmitProc", string.Empty).Replace("\r\n", "\n").Split('\n').ToList<string>();
 
       // パス取得書式
       GET_PATH_STR_FORMAT = _comLogic.GetConfigValue("GetPathStrFormat", "{0}");
@@ -122,13 +125,16 @@ namespace WFA
     // コピー対象プロパティ
     public string copyTgt { get; set; }
 
-    // キー送信ループ回数
+    // 除外プロセスプロパティ
+    List<string> LstOmitProc = new List<string>();
+
+    // キー送信ループ回数プロパティ
     public int LpNum { get; set; }
 
-    // キー送信待機時間初期値
+    // キー送信待機時間初期値プロパティ
     public int waitTimeDef { get; set; } = 250;
 
-    // キー送信待機時間
+    // キー送信待機時間プロパティ
     public int WaitTime { get; set; } = 250;
 
     #endregion
@@ -534,6 +540,9 @@ namespace WFA
 
         // プロセス(アプリ)名取得
         string prcNm = x.ProcessName;
+        // 除外プロセスの場合、ループ続行
+        if (LstOmitProc.Contains(prcNm))
+          continue;
 
         // プロセスディクショナリアクセスキー数値インクリメント
         dicAcsKeyNum++;
