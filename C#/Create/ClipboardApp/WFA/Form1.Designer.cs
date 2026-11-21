@@ -45,6 +45,7 @@
       this.cbIsDirPathMode = new System.Windows.Forms.CheckBox();
       this.cbCopyTgt = new System.Windows.Forms.ComboBox();
       this.btCopyTgtEdit = new System.Windows.Forms.Button();
+      this.cbRvlv = new System.Windows.Forms.CheckBox();
       this.contextMenuStrip1.SuspendLayout();
       this.gbGetPath.SuspendLayout();
       this.SuspendLayout();
@@ -52,7 +53,7 @@
       // btCopy
       // 
       this.btCopy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btCopy.Location = new System.Drawing.Point(149, 112);
+      this.btCopy.Location = new System.Drawing.Point(164, 112);
       this.btCopy.Name = "btCopy";
       this.btCopy.Size = new System.Drawing.Size(75, 23);
       this.btCopy.TabIndex = 6;
@@ -110,7 +111,7 @@
       // btSaveVal
       // 
       this.btSaveVal.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btSaveVal.Location = new System.Drawing.Point(116, 141);
+      this.btSaveVal.Location = new System.Drawing.Point(149, 141);
       this.btSaveVal.Name = "btSaveVal";
       this.btSaveVal.Size = new System.Drawing.Size(51, 23);
       this.btSaveVal.TabIndex = 21;
@@ -122,9 +123,9 @@
       // btOpenExplorer
       // 
       this.btOpenExplorer.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btOpenExplorer.Location = new System.Drawing.Point(173, 141);
+      this.btOpenExplorer.Location = new System.Drawing.Point(206, 141);
       this.btOpenExplorer.Name = "btOpenExplorer";
-      this.btOpenExplorer.Size = new System.Drawing.Size(51, 23);
+      this.btOpenExplorer.Size = new System.Drawing.Size(33, 23);
       this.btOpenExplorer.TabIndex = 22;
       this.btOpenExplorer.TabStop = false;
       this.btOpenExplorer.Text = "開く";
@@ -140,7 +141,7 @@
       this.gbGetPath.Controls.Add(this.lbCopyComp);
       this.gbGetPath.Location = new System.Drawing.Point(15, 34);
       this.gbGetPath.Name = "gbGetPath";
-      this.gbGetPath.Size = new System.Drawing.Size(209, 71);
+      this.gbGetPath.Size = new System.Drawing.Size(224, 71);
       this.gbGetPath.TabIndex = 23;
       this.gbGetPath.TabStop = false;
       this.gbGetPath.DragDrop += new System.Windows.Forms.DragEventHandler(this.gbGetPath_DragDrop);
@@ -154,7 +155,7 @@
       this.cbSelectMode.FormattingEnabled = true;
       this.cbSelectMode.Location = new System.Drawing.Point(18, 0);
       this.cbSelectMode.Name = "cbSelectMode";
-      this.cbSelectMode.Size = new System.Drawing.Size(173, 20);
+      this.cbSelectMode.Size = new System.Drawing.Size(188, 20);
       this.cbSelectMode.TabIndex = 1;
       // 
       // lbCopyComp
@@ -184,7 +185,7 @@
       this.cbCopyTgt.FormattingEnabled = true;
       this.cbCopyTgt.Location = new System.Drawing.Point(12, 114);
       this.cbCopyTgt.Name = "cbCopyTgt";
-      this.cbCopyTgt.Size = new System.Drawing.Size(128, 20);
+      this.cbCopyTgt.Size = new System.Drawing.Size(143, 20);
       this.cbCopyTgt.TabIndex = 25;
       // 
       // btCopyTgtEdit
@@ -199,12 +200,26 @@
       this.btCopyTgtEdit.UseVisualStyleBackColor = true;
       this.btCopyTgtEdit.Click += new System.EventHandler(this.btCopyTgtEdit_Click);
       // 
+      // cbRvlv
+      // 
+      this.cbRvlv.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+      this.cbRvlv.AutoSize = true;
+      this.cbRvlv.Checked = true;
+      this.cbRvlv.CheckState = System.Windows.Forms.CheckState.Checked;
+      this.cbRvlv.Location = new System.Drawing.Point(53, 145);
+      this.cbRvlv.Name = "cbRvlv";
+      this.cbRvlv.Size = new System.Drawing.Size(48, 16);
+      this.cbRvlv.TabIndex = 27;
+      this.cbRvlv.Text = "回転";
+      this.cbRvlv.UseVisualStyleBackColor = true;
+      // 
       // Form1
       // 
       this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
       this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-      this.ClientSize = new System.Drawing.Size(234, 175);
+      this.ClientSize = new System.Drawing.Size(249, 175);
       this.ContextMenuStrip = this.contextMenuStrip1;
+      this.Controls.Add(this.cbRvlv);
       this.Controls.Add(this.btCopyTgtEdit);
       this.Controls.Add(this.cbCopyTgt);
       this.Controls.Add(this.cbIsDirPathMode);
@@ -242,6 +257,7 @@
     private System.Windows.Forms.ComboBox cbSelectMode;
     private System.Windows.Forms.ComboBox cbCopyTgt;
     private System.Windows.Forms.Button btCopyTgtEdit;
+    private System.Windows.Forms.CheckBox cbRvlv;
   }
 }
 

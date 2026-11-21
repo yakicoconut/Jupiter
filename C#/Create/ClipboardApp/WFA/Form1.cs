@@ -1,16 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
+using System.Diagnostics;
 using System.Drawing;
-using System.Linq;
+using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
-using System.Reflection;
-using System.IO;
-using Microsoft.VisualBasic;
-using System.Diagnostics;
-using System.Configuration;
 
 namespace WFA
 {
@@ -273,8 +268,17 @@ namespace WFA
       {
         // コピーコンボボックスの選択内容をクリップボードにセット
         Clipboard.SetText(cbCopyTgt.Text);
+
+        // 回転チェックが入っていない場合
+        if (!cbRvlv.Checked)
+          return;
+
+        // 次要素選択
+        int selIdx = cbCopyTgt.SelectedIndex;
+        selIdx = ++selIdx >= cbCopyTgt.Items.Count ? 0 : selIdx++;
+        cbCopyTgt.SelectedIndex = selIdx;
       }
-      catch (Exception)
+      catch (Exception ex)
       {
         // コピー完了ラベル更新
         lbCopyComp.Text = "コピー失敗";
