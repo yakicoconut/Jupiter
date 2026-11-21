@@ -122,6 +122,15 @@ namespace WFA
     // コピー対象プロパティ
     public string copyTgt { get; set; }
 
+    // キー送信ループ回数
+    public int LpNum { get; set; }
+
+    // キー送信待機時間初期値
+    public int waitTimeDef { get; set; } = 250;
+
+    // キー送信待機時間
+    public int WaitTime { get; set; } = 250;
+
     #endregion
 
 
@@ -305,6 +314,13 @@ namespace WFA
           // プロセスアクティブ化メソッド使用
           ActvPrc();
         }
+
+        // アクティブウィンドウキー送信実行チェックが入っている場合
+        if (cbPlayKeySend.Checked)
+        {
+          // アクティブウィンドウキー送信実行メソッド使用
+          PlayKeySendActvWnd(tbKeyLstFile.Text);
+        }
       }
       catch (Exception ex)
       {
@@ -358,6 +374,15 @@ namespace WFA
     {
       // アクティブプロセスコンボボックス初期化メソッド使用
       InitCbxActvPrc();
+    }
+    #endregion
+
+    #region アクティブウィンドウキーファイル開くボタン押下イベント
+    private void btnKeyLstFile_Click(object sender, EventArgs e)
+    {
+      // エクスプローラ起動
+      string parentDir = Path.GetDirectoryName(tbKeyLstFile.Text);
+      Process.Start(parentDir);
     }
     #endregion
 
@@ -555,6 +580,164 @@ namespace WFA
 
       // ウィンドウを最前面に表示する
       SetForegroundWindow(windowHandle);
+    }
+    #endregion
+
+
+    #region アクティブウィンドウキー送信実行メソッド
+    public void PlayKeySendActvWnd(string tgtFilePath)
+    {
+      // キーリストファイル読込メソッド使用
+      List<string> lstSndKey = ReadKeyLstFile(tgtFilePath.ToString());
+
+      // ファイル内容実行ループ
+      foreach (string x in lstSndKey)
+      {
+        //// フラグが停止の場合
+        //if (pauseFlag == true)
+        //{
+        //  MessageBox.Show("一時停止");
+        //  // スレッドを無期限で待機
+        //  autoResetEvent.WaitOne();
+        //}
+
+        //// 終了フラグが終了の場合(一時停止中の終了に対応するため一時停止メソッドの後に記述)
+        //if (endFlag == true)
+        //{
+        //  MessageBox.Show("途中終了");
+        //  //処理終了
+        //  return;
+        //}
+
+        // コメントチェックメソッド使用
+        string lpLine = CmntChk(x);
+        // ループ続行
+        if (lpLine == "コメントのみ" || lpLine == "改行のみ" || lpLine == "数値のみ")
+          continue;
+
+        // 対象行ループチェックメソッド使用
+        if (LpChk(lpLine) == "ループ")
+          continue;
+
+        // ループが明記されている場合はループ(しない場合、回のみ)
+        for (int i = 0; i < LpNum; i++)
+        {
+          // アクティブウィンドウキー送信メソッド使用
+          KeySendActvWnd(lpLine, WaitTime);
+        }
+
+        // 待ち時間デフォルト
+        WaitTime = waitTimeDef;
+        // ループ回数リセット
+        LpNum = 1;
+      }
+    }
+    #endregion
+
+    #region キーリストファイル読込メソッド
+    public List<string> ReadKeyLstFile(string tgtFilePath)
+    {
+      // 返却用リスト
+      List<string> lstSndKey = new List<string>();
+
+      // 対象ファイル読込
+      using (StreamReader sr = new StreamReader(tgtFilePath, Encoding.GetEncoding("Shift_JIS")))
+      {
+        // 行が終わるまで読み込む
+        while (sr.Peek() >= 0)
+        {
+          // リスト格納
+          lstSndKey.Add(sr.ReadLine());
+        }
+      }
+
+      return lstSndKey;
+    }
+    #endregion
+
+    #region コメントチェックメソッド
+    public string CmntChk(string tgtLine)
+    {
+      // 半角スペース除去
+      tgtLine = tgtLine.Replace(" ", "");
+      // タブ文字除去
+      tgtLine = tgtLine.Replace("\t", "");
+
+      // ねずみ返し_改行文字か空文字のみの場合
+      if (string.IsNullOrWhiteSpace(tgtLine))
+      {
+        // 「改行のみ」返却
+        return "改行のみ";
+      }
+
+      // コメント(#)が存在する場合
+      if (tgtLine.IndexOf("#") >= 0)
+      {
+        // ねずみ返し_一文字目が「＃」の場合
+        if (tgtLine.IndexOf("#") == 0)
+        {
+          // 「コメント」返却
+          return "コメントのみ";
+        }
+
+        // コメントより前の文字列取得
+        tgtLine = tgtLine.Substring(0, tgtLine.IndexOf("#"));
+      }
+
+      // 数値のみは待機時間として扱う
+      if (int.TryParse(tgtLine, out int parseInt))
+      {
+        // 「数値のみ」返却
+        WaitTime = parseInt;
+        tgtLine = "数値のみ";
+      }
+      else
+      {
+        // 数値に変換できない場合、待機時間ではないのでスルー
+      }
+
+      return tgtLine;
+    }
+    #endregion
+
+    #region ループチェックメソッド
+    public string LpChk(string tgtLine)
+    {
+      // 一文字目取得
+      string firstStr = tgtLine.Substring(0, 1);
+
+      // ねずみ返し_一文字目が「(」でないの場合
+      if (firstStr != "(")
+      {
+        // そのまま返す
+        return tgtLine;
+      }
+
+      // 「(loop」の次の文字(6文字目)から「)」の前までの文字を取得
+      tgtLine = tgtLine.Substring(5, tgtLine.IndexOf(")") - 5);
+
+      // 数値の場合
+      if (int.TryParse(tgtLine, out int parseInt))
+      {
+        // ループ回数プロパティを更新
+        LpNum = parseInt;
+      }
+      else
+      {
+        // 数値に変換できない場合、スルー
+      }
+
+      return "ループ";
+    }
+    #endregion
+
+    #region アクティブウィンドウキー送信メソッド
+    public void KeySendActvWnd(string sndKey, int waitTm)
+    {
+      // キー送信
+      SendKeys.SendWait(sndKey);
+      // 待機
+      System.Threading.Thread.Sleep(waitTm);
     }
     #endregion
 

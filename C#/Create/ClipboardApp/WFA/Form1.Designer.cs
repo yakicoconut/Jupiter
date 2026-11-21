@@ -48,6 +48,9 @@
       this.cbRvlv = new System.Windows.Forms.CheckBox();
       this.cbActvPrc = new System.Windows.Forms.CheckBox();
       this.cbxActvPrc = new System.Windows.Forms.ComboBox();
+      this.cbPlayKeySend = new System.Windows.Forms.CheckBox();
+      this.tbKeyLstFile = new System.Windows.Forms.TextBox();
+      this.btnKeyLstFile = new System.Windows.Forms.Button();
       this.contextMenuStrip1.SuspendLayout();
       this.gbGetPath.SuspendLayout();
       this.SuspendLayout();
@@ -55,7 +58,7 @@
       // btCopy
       // 
       this.btCopy.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btCopy.Location = new System.Drawing.Point(164, 114);
+      this.btCopy.Location = new System.Drawing.Point(164, 120);
       this.btCopy.Name = "btCopy";
       this.btCopy.Size = new System.Drawing.Size(75, 23);
       this.btCopy.TabIndex = 6;
@@ -113,7 +116,7 @@
       // btSaveVal
       // 
       this.btSaveVal.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btSaveVal.Location = new System.Drawing.Point(149, 142);
+      this.btSaveVal.Location = new System.Drawing.Point(149, 148);
       this.btSaveVal.Name = "btSaveVal";
       this.btSaveVal.Size = new System.Drawing.Size(51, 23);
       this.btSaveVal.TabIndex = 21;
@@ -125,7 +128,7 @@
       // btOpenExplorer
       // 
       this.btOpenExplorer.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-      this.btOpenExplorer.Location = new System.Drawing.Point(206, 142);
+      this.btOpenExplorer.Location = new System.Drawing.Point(206, 148);
       this.btOpenExplorer.Name = "btOpenExplorer";
       this.btOpenExplorer.Size = new System.Drawing.Size(33, 23);
       this.btOpenExplorer.TabIndex = 22;
@@ -143,7 +146,7 @@
       this.gbGetPath.Controls.Add(this.lbCopyComp);
       this.gbGetPath.Location = new System.Drawing.Point(15, 34);
       this.gbGetPath.Name = "gbGetPath";
-      this.gbGetPath.Size = new System.Drawing.Size(224, 76);
+      this.gbGetPath.Size = new System.Drawing.Size(224, 82);
       this.gbGetPath.TabIndex = 23;
       this.gbGetPath.TabStop = false;
       this.gbGetPath.DragDrop += new System.Windows.Forms.DragEventHandler(this.gbGetPath_DragDrop);
@@ -185,7 +188,7 @@
       this.cbCopyTgt.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
       this.cbCopyTgt.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
       this.cbCopyTgt.FormattingEnabled = true;
-      this.cbCopyTgt.Location = new System.Drawing.Point(12, 116);
+      this.cbCopyTgt.Location = new System.Drawing.Point(12, 122);
       this.cbCopyTgt.Name = "cbCopyTgt";
       this.cbCopyTgt.Size = new System.Drawing.Size(143, 20);
       this.cbCopyTgt.TabIndex = 25;
@@ -193,7 +196,7 @@
       // btCopyTgtEdit
       // 
       this.btCopyTgtEdit.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-      this.btCopyTgtEdit.Location = new System.Drawing.Point(12, 142);
+      this.btCopyTgtEdit.Location = new System.Drawing.Point(12, 148);
       this.btCopyTgtEdit.Name = "btCopyTgtEdit";
       this.btCopyTgtEdit.Size = new System.Drawing.Size(39, 23);
       this.btCopyTgtEdit.TabIndex = 26;
@@ -208,7 +211,7 @@
       this.cbRvlv.AutoSize = true;
       this.cbRvlv.Checked = true;
       this.cbRvlv.CheckState = System.Windows.Forms.CheckState.Checked;
-      this.cbRvlv.Location = new System.Drawing.Point(53, 146);
+      this.cbRvlv.Location = new System.Drawing.Point(53, 152);
       this.cbRvlv.Name = "cbRvlv";
       this.cbRvlv.Size = new System.Drawing.Size(48, 16);
       this.cbRvlv.TabIndex = 27;
@@ -219,7 +222,7 @@
       // 
       this.cbActvPrc.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
       this.cbActvPrc.AutoSize = true;
-      this.cbActvPrc.Location = new System.Drawing.Point(12, 170);
+      this.cbActvPrc.Location = new System.Drawing.Point(12, 176);
       this.cbActvPrc.Name = "cbActvPrc";
       this.cbActvPrc.Size = new System.Drawing.Size(15, 14);
       this.cbActvPrc.TabIndex = 28;
@@ -232,18 +235,53 @@
       this.cbxActvPrc.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
       this.cbxActvPrc.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
       this.cbxActvPrc.FormattingEnabled = true;
-      this.cbxActvPrc.Location = new System.Drawing.Point(33, 167);
+      this.cbxActvPrc.Location = new System.Drawing.Point(33, 173);
       this.cbxActvPrc.Name = "cbxActvPrc";
       this.cbxActvPrc.Size = new System.Drawing.Size(204, 20);
       this.cbxActvPrc.TabIndex = 29;
       this.cbxActvPrc.DropDown += new System.EventHandler(this.cbxActvPrc_DropDown);
       // 
+      // cbPlayKeySend
+      // 
+      this.cbPlayKeySend.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+      this.cbPlayKeySend.AutoSize = true;
+      this.cbPlayKeySend.Location = new System.Drawing.Point(12, 202);
+      this.cbPlayKeySend.Name = "cbPlayKeySend";
+      this.cbPlayKeySend.Size = new System.Drawing.Size(15, 14);
+      this.cbPlayKeySend.TabIndex = 30;
+      this.cbPlayKeySend.UseVisualStyleBackColor = true;
+      // 
+      // tbKeyLstFile
+      // 
+      this.tbKeyLstFile.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+      this.tbKeyLstFile.Location = new System.Drawing.Point(33, 199);
+      this.tbKeyLstFile.Name = "tbKeyLstFile";
+      this.tbKeyLstFile.Size = new System.Drawing.Size(167, 19);
+      this.tbKeyLstFile.TabIndex = 31;
+      this.tbKeyLstFile.Text = "KeyPlayLst\\KeyPlay_001.txt";
+      // 
+      // btnKeyLstFile
+      // 
+      this.btnKeyLstFile.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+      this.btnKeyLstFile.Location = new System.Drawing.Point(206, 197);
+      this.btnKeyLstFile.Name = "btnKeyLstFile";
+      this.btnKeyLstFile.Size = new System.Drawing.Size(33, 23);
+      this.btnKeyLstFile.TabIndex = 32;
+      this.btnKeyLstFile.TabStop = false;
+      this.btnKeyLstFile.Text = "開く";
+      this.btnKeyLstFile.UseVisualStyleBackColor = true;
+      this.btnKeyLstFile.Click += new System.EventHandler(this.btnKeyLstFile_Click);
+      // 
       // Form1
       // 
       this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
       this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-      this.ClientSize = new System.Drawing.Size(249, 199);
+      this.ClientSize = new System.Drawing.Size(249, 225);
       this.ContextMenuStrip = this.contextMenuStrip1;
+      this.Controls.Add(this.btnKeyLstFile);
+      this.Controls.Add(this.tbKeyLstFile);
+      this.Controls.Add(this.cbPlayKeySend);
       this.Controls.Add(this.cbxActvPrc);
       this.Controls.Add(this.cbActvPrc);
       this.Controls.Add(this.cbRvlv);
@@ -287,6 +325,9 @@
     private System.Windows.Forms.CheckBox cbRvlv;
     private System.Windows.Forms.CheckBox cbActvPrc;
     private System.Windows.Forms.ComboBox cbxActvPrc;
+    private System.Windows.Forms.CheckBox cbPlayKeySend;
+    private System.Windows.Forms.TextBox tbKeyLstFile;
+    private System.Windows.Forms.Button btnKeyLstFile;
   }
 }
 
