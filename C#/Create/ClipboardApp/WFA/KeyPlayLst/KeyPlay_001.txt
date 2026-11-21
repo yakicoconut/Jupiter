@@ -1,10 +1,14 @@
-R
-ENTER
-I
-ENTER
-G
-ENTER
-H
-ENTER
-T
-ENTER
+# 「abc」を3回実行
+(loop3)
+abc
+
+# 1秒間隔でエンター押下×2
+1000
+(loop2)
+{ENTER}
+
+# 2秒間隔で貼り付け×2
+2000
+(loop2)
+^v
+
