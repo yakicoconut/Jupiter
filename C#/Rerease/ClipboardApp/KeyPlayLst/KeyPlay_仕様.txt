@@ -1,0 +1,49 @@
+アプリ仕様
+	内容	フォーマット	意味
+	ループ	(loop数値)	直前のキーを繰り返す
+	待機	数値	待機時間、ミリ秒
+
+SendKeys.SendWait仕様
+	1.修飾キー(同時押し)
+		キー	コード	使用例
+		Shift	+	+a（Shift + A）
+		Ctrl	^	^c（Ctrl + C）
+		Alt	%	%{F4}（Alt + F4）
+	2.特殊キー
+		編集・制御系
+		キー	コード
+		Backspace	{BACKSPACE} または {BS} または {BKSP}
+		Enter	{ENTER} または ~
+		Tab	{TAB}
+		Esc	{ESC}
+		Delete	{DELETE} または {DEL}
+		Insert	{INSERT} または {INS}
+		Break	{BREAK}
+		Help	{HELP}
+		Print Screen	{PRTSC} （※仕様上、一部環境・アプリでは機能しません）
+		上矢印	{UP}
+		下矢印	{DOWN}
+		左矢印	{LEFT}
+		右矢印	{RIGHT}
+		Home	{HOME}
+		End	{END}
+		Page Up	{PGUP}
+		Page Down	{PGDN}
+		Caps Lock	{CAPSLOCK}
+		Num Lock	{NUMLOCK}
+		Scroll Lock	{SCROLLLOCK}
+		F1 〜 F16	{F1} 〜 {F16}
+		テンキー（＋, －, ×, ÷）	{ADD} / {SUBTRACT} / {MULTIPLY} / {DIVIDE}
+	3.エスケープが必要な記号
+		送信したい文字	記述方法
+		+	{+}
+		^	{^}
+		%	{%}
+		~	{~}
+		( / )	{(} / {)}
+		{ / }	{{} / {}}
+		[ / ]	{[} / {]}
+	4.知っておくべき重要な注意点
+		スペースキー:" "
+		Winキー:サポートなし
+		キーの連打:{h 5}などで連続送信
