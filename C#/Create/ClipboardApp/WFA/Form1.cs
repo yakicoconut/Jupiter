@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
@@ -93,6 +94,26 @@ namespace WFA
     /// 起動時最小化フラグ
     /// </summary>
     bool isInitMin;
+
+    // プロセスディクショナリ
+    public Dictionary<string, Process> dicPrc;
+    // プロセスディクショナリアクセスキー数値
+    int dicAcsKeyNum = 0;
+
+    #endregion
+
+    #region DllImport
+
+    // 外部プロセスのメイン・ウィンドウを起動するためのWin32 API
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+    // ShowWindowAsync関数のパラメータに渡す定義値
+    // 画面を元の大きさに戻す
+    private const int SW_RESTORE = 9;
 
     #endregion
 
@@ -269,14 +290,21 @@ namespace WFA
         // コピーコンボボックスの選択内容をクリップボードにセット
         Clipboard.SetText(cbCopyTgt.Text);
 
-        // 回転チェックが入っていない場合
-        if (!cbRvlv.Checked)
-          return;
+        // 回転チェックが入っている場合
+        if (cbRvlv.Checked)
+        {
+          // 次要素選択
+          int selIdx = cbCopyTgt.SelectedIndex;
+          selIdx = ++selIdx >= cbCopyTgt.Items.Count ? 0 : selIdx++;
+          cbCopyTgt.SelectedIndex = selIdx;
+        }
 
-        // 次要素選択
-        int selIdx = cbCopyTgt.SelectedIndex;
-        selIdx = ++selIdx >= cbCopyTgt.Items.Count ? 0 : selIdx++;
-        cbCopyTgt.SelectedIndex = selIdx;
+        // アクティブプロセスチェックが入っている場合
+        if (cbActvPrc.Checked)
+        {
+          // プロセスアクティブ化メソッド使用
+          ActvPrc();
+        }
       }
       catch (Exception ex)
       {
@@ -321,6 +349,15 @@ namespace WFA
     private void btOpenExplorer_Click(object sender, EventArgs e)
     {
       Process.Start(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+    }
+    #endregion
+
+
+    #region アクティブプロセスコンボボックスドロップダウンイベント
+    private void cbxActvPrc_DropDown(object sender, EventArgs e)
+    {
+      // アクティブプロセスコンボボックス初期化メソッド使用
+      InitCbxActvPrc();
     }
     #endregion
 
@@ -444,6 +481,80 @@ namespace WFA
       }
 
       return true;
+    }
+    #endregion
+
+
+    #region アクティブプロセスコンボボックス初期化メソッド
+    /// <summary>
+    /// アクティブプロセスコンボボックス初期化メソッド
+    /// </summary>
+    public void InitCbxActvPrc()
+    {
+      // コンボボックス初期化
+      cbxActvPrc.Items.Clear();
+      // プロセスディクショナリ初期化
+      dicPrc = new Dictionary<string, Process>();
+      // プロセスディクショナリアクセスキー数値初期化
+      dicAcsKeyNum = 0;
+
+      // 全プロセスをループ処理
+      int i = 0;
+      foreach (Process x in Process.GetProcesses())
+      {
+        // ウィンドウタイトル取得
+        string wndTtl = x.MainWindowTitle;
+        if (string.IsNullOrEmpty(wndTtl))
+          continue;
+
+        // プロセス(アプリ)名取得
+        string prcNm = x.ProcessName;
+
+        // プロセスディクショナリアクセスキー数値インクリメント
+        dicAcsKeyNum++;
+        // プロセスディクショナリアクセスキー作成
+        string dicAcsKeyStr = "DIC" + dicAcsKeyNum.ToString("000");
+
+        // コンボボックス追加
+        cbxActvPrc.Items.Add(string.Format("{0}_{1}_{2}", prcNm, wndTtl, dicAcsKeyStr));
+        // ディクショナリ追加
+        dicPrc.Add(dicAcsKeyStr, x);
+        i += 1;
+      }
+    }
+    #endregion
+
+    #region プロセスアクティブ化メソッド
+    private void ActvPrc()
+    {
+      // 選択中アイテム取得
+      string wndTtl = cbxActvPrc.SelectedItem.ToString();
+
+      // ねずみ返し_選択中アイテムがない場合
+      if (string.IsNullOrEmpty(wndTtl))
+        return;
+
+      // プロセスディクショナリアクセスキー取得
+      string dicAcsKeyStr = wndTtl.Substring(wndTtl.Length - 6, 6);
+
+      // ディクショナリからウィンドウプロセス取得
+      Process wndPrc = dicPrc[dicAcsKeyStr];
+      // User32ウィンドウアクティブメソッド使用
+      ActiveWindowUser32(wndPrc.MainWindowHandle);
+    }
+    #endregion
+
+    #region User32ウィンドウアクティブメソッド
+    public void ActiveWindowUser32(IntPtr windowHandle)
+    {
+      // ウィンドウが最小化されていれば元に戻す
+      if (IsIconic(windowHandle))
+      {
+        ShowWindowAsync(windowHandle, SW_RESTORE);
+      }
+
+      // ウィンドウを最前面に表示する
+      SetForegroundWindow(windowHandle);
     }
     #endregion
 
