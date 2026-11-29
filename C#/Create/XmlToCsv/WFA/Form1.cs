@@ -346,6 +346,29 @@ namespace WFA
     #endregion
 
 
+    #region HTML→XML処理メソッド
+    private void HtmlToXml(string tgtPath, string outPath, Encoding enc)
+    {
+      // データセットクラスインスタンス生成
+      DataStore ds = new DataStore();
+
+      // Html採掘メソッド使用
+      bool bRet = MiningHtml(ds, tgtPath, enc);
+      if (!bRet) return;
+
+      // XML出力
+      using (StreamWriter swSub = new StreamWriter(outPath, false, enc))
+      {
+        // 階層数分ループ
+        for (int i = 0; i < ds.Html2XmlList.Count; i++)
+        {
+          // 階層順要素情報リスト
+          swSub.WriteLine(ds.Html2XmlList[i]);
+        }
+      }
+    }
+    #endregion
+
     #region Html採掘メソッド
     /// <summary>
     /// Html採掘メソッド
@@ -486,6 +509,35 @@ namespace WFA
     }
     #endregion
 
+
+    #region XML→CSV処理メソッド
+    private void XmlToCsv(string tgtPath, string outPath, Encoding enc)
+    {
+      // データセットクラスインスタンス生成
+      DataStore ds = new DataStore();
+
+      // Xml採掘メソッド使用
+      bool bRet = MiningXml(ds, tgtPath, enc);
+      if (!bRet) return;
+
+      // ElemInfo識別子付与
+      string outPathEI = $"{Path.GetFileNameWithoutExtension(outPath)}_ElemInfo.csv";
+
+      // CSV出力
+      using (StreamWriter swMain = new StreamWriter(outPath, false, enc))
+      using (StreamWriter swSub = new StreamWriter(outPathEI, false, enc))
+      {
+        // 階層数分ループ
+        for (int i = 0; i <= ds.TotalRowNum; i++)
+        {
+          // CSV変換後リスト
+          swMain.WriteLine(ds.Xml2CsvList[i]);
+          // 階層順要素情報リスト
+          swSub.WriteLine(ds.ElemInfo2CsvList[i]);
+        }
+      }
+    }
+    #endregion
 
     #region Xml採掘メソッド
     /// <summary>
@@ -749,7 +801,6 @@ namespace WFA
     }
     #endregion
 
-
     #region CSV変換後リスト追加メソッド
     /// <summary>
     /// CSV変換後リスト追加メソッド
@@ -862,6 +913,73 @@ namespace WFA
     #endregion
 
 
+    #region CSV→XML処理メソッド
+    private bool CsvToXml(string tgtPath, string outPath, Encoding enc)
+    {
+      // CSV読み込みメソッド
+      List<List<string>> csvContents = DumpCsv(tgtPath, enc);
+
+      #region ヘッダ確認
+
+      // ヘッダ行ループ
+      int colIdx = 0;
+      bool isErrColOrder = false;
+      foreach (string x in csvContents[0])
+      {
+        colIdx++;
+
+        // 列名分岐
+        switch (x)
+        {
+          case "No":
+            // 列番号が正しくない場合、エラーフラグを立てる
+            if (colIdx != 1) isErrColOrder = true;
+            break;
+          case "フルパス":
+            if (colIdx != 2) isErrColOrder = true;
+            break;
+          case "階層数":
+            if (colIdx != 3) isErrColOrder = true;
+            break;
+          case "空要素":
+            if (colIdx != 4) isErrColOrder = true;
+            break;
+          case "要素名称":
+            if (colIdx != 5) isErrColOrder = true;
+            break;
+          case "値":
+            if (colIdx != 6) isErrColOrder = true;
+            break;
+
+          default:
+            // 属性系の場合
+            if (x.Contains("属性"))
+            {
+              break;
+            }
+            isErrColOrder = true;
+            break;
+        }
+
+        // 列エラーフラグが立っている場合
+        if (isErrColOrder)
+        {
+          MessageBox.Show("ヘッダ列エラー");
+          return false;
+        }
+      }
+
+      // ヘッダの内容が問題なかった場合、ヘッダ行削除
+      csvContents.RemoveAt(0);
+
+      #endregion
+
+      // XML復元メソッド
+      RestoreXml(csvContents, outPath, enc);
+      return true;
+    }
+    #endregion
+
     #region CSV読み込みメソッド
     /// <summary>
     /// CSV読み込みメソッド
@@ -897,7 +1015,6 @@ namespace WFA
       return retList;
     }
     #endregion
-
 
     #region XML復元メソッド
     /// <summary>
@@ -1078,126 +1195,6 @@ namespace WFA
       }
 
       return enc;
-    }
-    #endregion
-
-
-    #region HTML→XML処理メソッド
-    private void HtmlToXml(string tgtPath, string outPath, Encoding enc)
-    {
-      // データセットクラスインスタンス生成
-      DataStore ds = new DataStore();
-
-      // Html採掘メソッド使用
-      bool bRet = MiningHtml(ds, tgtPath, enc);
-      if (!bRet) return;
-
-      // XML出力
-      using (StreamWriter swSub = new StreamWriter(outPath, false, enc))
-      {
-        // 階層数分ループ
-        for (int i = 0; i < ds.Html2XmlList.Count; i++)
-        {
-          // 階層順要素情報リスト
-          swSub.WriteLine(ds.Html2XmlList[i]);
-        }
-      }
-    }
-    #endregion
-
-    #region XML→CSV処理メソッド
-    private void XmlToCsv(string tgtPath, string outPath, Encoding enc)
-    {
-      // データセットクラスインスタンス生成
-      DataStore ds = new DataStore();
-
-      // Xml採掘メソッド使用
-      bool bRet = MiningXml(ds, tgtPath, enc);
-      if (!bRet) return;
-
-      // ElemInfo識別子付与
-      string outPathEI = $"{Path.GetFileNameWithoutExtension(outPath)}_ElemInfo.csv";
-
-      // CSV出力
-      using (StreamWriter swMain = new StreamWriter(outPath, false, enc))
-      using (StreamWriter swSub = new StreamWriter(outPathEI, false, enc))
-      {
-        // 階層数分ループ
-        for (int i = 0; i <= ds.TotalRowNum; i++)
-        {
-          // CSV変換後リスト
-          swMain.WriteLine(ds.Xml2CsvList[i]);
-          // 階層順要素情報リスト
-          swSub.WriteLine(ds.ElemInfo2CsvList[i]);
-        }
-      }
-    }
-    #endregion
-
-    #region CSV→XML処理メソッド
-    private bool CsvToXml(string tgtPath, string outPath, Encoding enc)
-    {
-      // CSV読み込みメソッド
-      List<List<string>> csvContents = DumpCsv(tgtPath, enc);
-
-      #region ヘッダ確認
-
-      // ヘッダ行ループ
-      int colIdx = 0;
-      bool isErrColOrder = false;
-      foreach (string x in csvContents[0])
-      {
-        colIdx++;
-
-        // 列名分岐
-        switch (x)
-        {
-          case "No":
-            // 列番号が正しくない場合、エラーフラグを立てる
-            if (colIdx != 1) isErrColOrder = true;
-            break;
-          case "フルパス":
-            if (colIdx != 2) isErrColOrder = true;
-            break;
-          case "階層数":
-            if (colIdx != 3) isErrColOrder = true;
-            break;
-          case "空要素":
-            if (colIdx != 4) isErrColOrder = true;
-            break;
-          case "要素名称":
-            if (colIdx != 5) isErrColOrder = true;
-            break;
-          case "値":
-            if (colIdx != 6) isErrColOrder = true;
-            break;
-
-          default:
-            // 属性系の場合
-            if (x.Contains("属性"))
-            {
-              break;
-            }
-            isErrColOrder = true;
-            break;
-        }
-
-        // 列エラーフラグが立っている場合
-        if (isErrColOrder)
-        {
-          MessageBox.Show("ヘッダ列エラー");
-          return false;
-        }
-      }
-
-      // ヘッダの内容が問題なかった場合、ヘッダ行削除
-      csvContents.RemoveAt(0);
-
-      #endregion
-
-      // XML復元メソッド
-      RestoreXml(csvContents, outPath, enc);
-      return true;
     }
     #endregion
   }
