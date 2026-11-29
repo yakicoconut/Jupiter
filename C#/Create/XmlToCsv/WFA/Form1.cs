@@ -170,7 +170,8 @@ namespace WFA
               break;
             case LaunchMode.AUTO_XC:
               // XML→CSV処理メソッド使用
-              XmlToCsv(AutoTgtFilePath, AutoOutFilePath, AutoChcp);
+              // ※コマンドは出力ファイルを指定可能なため、追記フラグは固定
+              XmlToCsv(AutoTgtFilePath, AutoOutFilePath, AutoChcp, true);
               break;
             case LaunchMode.AUTO_CX:
               // CSV→XMLボタン押下イベント使用
@@ -285,8 +286,11 @@ namespace WFA
       // 文字列文字コード変換メソッド使用
       Encoding enc = Str2Enc(cbChcp.Text);
 
+      // 追記チェックボックス
+      bool isApnd = cbXCApnd.Checked;
+
       // XML→CSV処理メソッド使用
-      XmlToCsv(tgtPath, $"{tgtName}.csv", enc);
+      XmlToCsv(tgtPath, $"{tgtName}.csv", enc, isApnd);
     }
     #endregion
 
@@ -511,7 +515,7 @@ namespace WFA
 
 
     #region XML→CSV処理メソッド
-    private void XmlToCsv(string tgtPath, string outPath, Encoding enc)
+    private void XmlToCsv(string tgtPath, string outPath, Encoding enc, bool isApnd)
     {
       // データセットクラスインスタンス生成
       DataStore ds = new DataStore();
@@ -524,8 +528,8 @@ namespace WFA
       string outPathEI = $"{Path.GetFileNameWithoutExtension(outPath)}_ElemInfo.csv";
 
       // CSV出力
-      using (StreamWriter swMain = new StreamWriter(outPath, false, enc))
-      using (StreamWriter swSub = new StreamWriter(outPathEI, false, enc))
+      using (StreamWriter swMain = new StreamWriter(outPath, isApnd, enc))
+      using (StreamWriter swSub = new StreamWriter(outPathEI, isApnd, enc))
       {
         // 階層数分ループ
         for (int i = 0; i <= ds.TotalRowNum; i++)
