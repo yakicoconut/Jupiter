@@ -49,6 +49,39 @@ namespace WFA
 
     #region 宣言
 
+    #region 起動モードenum
+    /// <summary>
+    /// 起動モードenum
+    /// </summary>
+    private enum LaunchMode
+    {
+      /// <summary>
+      /// エラー
+      /// </summary>
+      ERR = 0,
+      /// <summary>
+      /// フォーム表示
+      /// </summary>
+      FORM,
+      /// <summary>
+      /// フォーム非表示_HTML→XML
+      /// </summary>
+      AUTO_HX,
+      /// <summary>
+      /// フォーム非表示_XML→CSV
+      /// </summary>
+      AUTO_XC,
+      /// <summary>
+      /// フォーム非表示_CSV→XML
+      /// </summary>
+      AUTO_CX,
+      /// <summary>
+      /// ヘルプ表示
+      /// </summary>
+      HELP
+    }
+    #endregion
+
     // 共通ロジッククラスインスタンス
     MCSComLogic _comLogic = new MCSComLogic();
 
@@ -59,6 +92,19 @@ namespace WFA
     const char TAB = '\t';
     // カンマ文字
     const char COMM = ',';
+
+    #endregion
+
+    #region プロパティ
+
+    // 自動実行用対象ファイルパス
+    public string AutoTgtFilePath { get; set; }
+    // 自動実行用文字コード(UTF8、SJISなど)
+    public Encoding AutoChcp { get; set; }
+    // 自動実行用モード(HX、XC、CX)
+    public string AutoMode { get; set; }
+    // 自動実行用出力ファイルパス
+    public string AutoOutFilePath { get; set; }
 
     #endregion
 
@@ -94,8 +140,112 @@ namespace WFA
     /// <param name="e"></param>
     private void Form1_Load(object sender, EventArgs e)
     {
-      // 初期設定メソッド使用
-      SetInit();
+      // コマンドライン引数取得
+      string[] cmdArgAry = Environment.GetCommandLineArgs();
+
+      // コマンドライン引数判定メソッド使用
+      string errMsg = string.Empty;
+      LaunchMode km = IsCrctCmdArg(cmdArgAry, out errMsg);
+      switch (km)
+      {
+        case LaunchMode.ERR:
+        case LaunchMode.HELP:
+          MessageBox.Show(errMsg, "XmlToCsv");
+          this.Close();
+          break;
+        case LaunchMode.FORM:
+          // 初期設定メソッド使用
+          SetInit();
+          break;
+
+        // 自動実行
+        default:
+          this.Hide();
+
+          switch (km)
+          {
+            case LaunchMode.AUTO_HX:
+              // HTML→XMLメソッド使用
+              HtmlToXml(AutoTgtFilePath, AutoOutFilePath, AutoChcp);
+              break;
+            case LaunchMode.AUTO_XC:
+              // XML→CSV処理メソッド使用
+              XmlToCsv(AutoTgtFilePath, AutoOutFilePath, AutoChcp);
+              break;
+            case LaunchMode.AUTO_CX:
+              // CSV→XMLボタン押下イベント使用
+              CsvToXml(AutoTgtFilePath, AutoOutFilePath, AutoChcp);
+              break;
+          }
+
+          this.Close();
+          break;
+      }
+    }
+    #endregion
+
+
+    #region コマンドライン引数判定メソッド
+    private LaunchMode IsCrctCmdArg(string[] cmdArgAry, out string errMsg)
+    {
+      // 参照引数初期化
+      errMsg = string.Empty;
+      // 返却用起動モード
+      LaunchMode retLm = LaunchMode.ERR;
+
+      // コマンドライン引数が空の場合
+      if (cmdArgAry.Length == 1)
+      {
+        // フォーム表示起動
+        return LaunchMode.FORM;
+      }
+
+      // ヘルプモード
+      if (cmdArgAry.Contains("/?"))
+      {
+        errMsg = string.Format("HELP{0}  引数:対象ファイルパス 文字コード(UTF8、SJISなど) モード(HX、XC、CX) 出力ファイルパス", Environment.NewLine);
+        return LaunchMode.HELP;
+      }
+
+      // コマンドライン引数が指定個数でない場合
+      int argCnt = cmdArgAry.Length;
+      if (argCnt != 5)
+      {
+        errMsg = string.Format("起動引数の数が一致しません:{0}", (argCnt - 1).ToString());
+        return retLm;
+      }
+
+      // 対象ファイルパス
+      AutoTgtFilePath = cmdArgAry[1];
+      if (!File.Exists(AutoTgtFilePath))
+      {
+        errMsg = string.Format("対象ファイルがありません({0})", AutoTgtFilePath);
+        return retLm;
+      }
+      // 文字コード(UTF8、SJISなど)
+      // 文字列文字コード変換メソッド使用
+      AutoChcp = Str2Enc(cmdArgAry[2]);
+      // モード(HX、XC、CX)
+      AutoMode = cmdArgAry[3];
+      switch (AutoMode)
+      {
+        case "HX":
+          retLm = LaunchMode.AUTO_HX;
+          break;
+        case "XC":
+          retLm = LaunchMode.AUTO_XC;
+          break;
+        case "CX":
+          retLm = LaunchMode.AUTO_CX;
+          break;
+        default:
+          errMsg = string.Format("モード指定不正({0})", AutoMode);
+          return retLm;
+      }
+      // 出力ファイルパス
+      AutoOutFilePath = cmdArgAry[4];
+
+      return retLm;
     }
     #endregion
 
@@ -108,28 +258,15 @@ namespace WFA
     /// <param name="e"></param>
     private void btHtmlToXml_Click(object sender, EventArgs e)
     {
-      bool bRet = true;
-      // 対象パス
+      // 対象パス取得
       string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
       // ファイル名称取得
       string tgtName = Path.GetFileName(tgtPath);
-      // データセットクラスインスタンス生成
-      DataStore ds = new DataStore();
+      // 文字列文字コード変換メソッド使用
+      Encoding enc = Str2Enc(cbChcp.Text);
 
-      // Html採掘メソッド使用
-      bRet = MiningHtml(ds, tgtPath);
-      if (!bRet) return;
-
-      // XML出力
-      using (StreamWriter swSub = new StreamWriter(tgtName + ".xml", false, Encoding.UTF8))
-      {
-        // 階層数分ループ
-        for (int i = 0; i < ds.Html2XmlList.Count; i++)
-        {
-          // 階層順要素情報リスト
-          swSub.WriteLine(ds.Html2XmlList[i]);
-        }
-      }
+      // HTML→XMLメソッド使用
+      HtmlToXml(tgtPath, $"{tgtName}.xml", enc);
     }
     #endregion
 
@@ -141,31 +278,15 @@ namespace WFA
     /// <param name="e"></param>
     private void btXmlToCsv_Click(object sender, EventArgs e)
     {
-      bool bRet = true;
       // 対象パス
       string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
       // ファイル名称取得
       string tgtName = Path.GetFileName(tgtPath);
-      // データセットクラスインスタンス生成
-      DataStore ds = new DataStore();
+      // 文字列文字コード変換メソッド使用
+      Encoding enc = Str2Enc(cbChcp.Text);
 
-      // Xml採掘メソッド使用
-      bRet = MiningXml(ds, tgtPath);
-      if (!bRet) return;
-
-      // CSV出力
-      using (StreamWriter swMain = new StreamWriter(tgtName + ".csv", false, Encoding.UTF8))
-      using (StreamWriter swSub = new StreamWriter(tgtName + "_ElemInfo.csv", false, Encoding.UTF8))
-      {
-        // 階層数分ループ
-        for (int i = 0; i <= ds.TotalRowNum; i++)
-        {
-          // CSV変換後リスト
-          swMain.WriteLine(ds.Xml2CsvList[i]);
-          // 階層順要素情報リスト
-          swSub.WriteLine(ds.ElemInfo2CsvList[i]);
-        }
-      }
+      // XML→CSV処理メソッド使用
+      XmlToCsv(tgtPath, $"{tgtName}.csv", enc);
     }
     #endregion
 
@@ -181,67 +302,11 @@ namespace WFA
       string tgtPath = _comLogic.ExclIniEndWQuot(tbTgtPath.Text);
       // ファイル名称取得
       string tgtName = Path.GetFileName(tgtPath);
+      // 文字列文字コード変換メソッド使用
+      Encoding enc = Str2Enc(cbChcp.Text);
 
-      // CSV読み込みメソッド
-      List<List<string>> csvContents = DumpCsv(tgtPath);
-
-      #region ヘッダ確認
-
-      // ヘッダ行ループ
-      int colIdx = 0;
-      bool isErrColOrder = false;
-      foreach (string x in csvContents[0])
-      {
-        colIdx++;
-
-        // 列名分岐
-        switch (x)
-        {
-          case "No":
-            // 列番号が正しくない場合、エラーフラグを立てる
-            if (colIdx != 1) isErrColOrder = true;
-            break;
-          case "フルパス":
-            if (colIdx != 2) isErrColOrder = true;
-            break;
-          case "階層数":
-            if (colIdx != 3) isErrColOrder = true;
-            break;
-          case "空要素":
-            if (colIdx != 4) isErrColOrder = true;
-            break;
-          case "要素名称":
-            if (colIdx != 5) isErrColOrder = true;
-            break;
-          case "値":
-            if (colIdx != 6) isErrColOrder = true;
-            break;
-
-          default:
-            // 属性系の場合
-            if (x.Contains("属性"))
-            {
-              break;
-            }
-            isErrColOrder = true;
-            break;
-        }
-
-        // 列エラーフラグが立っている場合
-        if (isErrColOrder)
-        {
-          MessageBox.Show("ヘッダ列エラー");
-          return;
-        }
-      }
-
-      // ヘッダの内容が問題なかった場合、ヘッダ行削除
-      csvContents.RemoveAt(0);
-
-      #endregion
-
-      // XML復元メソッド
-      RestoreXml(csvContents, tgtName + ".xml");
+      // CSV→XML処理メソッド使用
+      CsvToXml(tgtPath, $"{tgtName}.xml", enc);
     }
     #endregion
 
@@ -287,14 +352,11 @@ namespace WFA
     /// </summary>
     /// <param name="ds">データストア</param>
     /// <param name="tgtPath">対象パス</param>
+    /// <param name="enc"></param>
     /// <returns>処理成否</returns>
-    private bool MiningHtml(DataStore ds, string tgtPath)
+    private bool MiningHtml(DataStore ds, string tgtPath, Encoding enc)
     {
       bool bRet;
-
-      // 文字列文字コード変換メソッド使用
-      Encoding enc = Str2Enc(cbChcp.Text);
-
       try
       {
         // Html読込み
@@ -431,13 +493,11 @@ namespace WFA
     /// </summary>
     /// <param name="ds">データストア</param>
     /// <param name="tgtPath">対象パス</param>
+    /// <param name="enc">エンコード</param>
     /// <returns>処理成否</returns>
-    private bool MiningXml(DataStore ds, string tgtPath)
+    private bool MiningXml(DataStore ds, string tgtPath, Encoding enc)
     {
       bool bRet;
-
-      // 文字列文字コード変換メソッド使用
-      Encoding enc = Str2Enc(cbChcp.Text);
 
       try
       {
@@ -807,14 +867,12 @@ namespace WFA
     /// CSV読み込みメソッド
     /// </summary>
     /// <param name="file"></param>
+    /// <param name="enc"></param>
     /// <returns>CSV内容二次元配列</returns>
-    private List<List<string>> DumpCsv(string file)
+    private List<List<string>> DumpCsv(string file, Encoding enc)
     {
       // 戻り値リスト
       List<List<string>> retList = new List<List<string>>();
-
-      // 文字列文字コード変換メソッド使用
-      Encoding enc = Str2Enc(cbChcp.Text);
 
       using (TextFieldParser csvRdr = new TextFieldParser(file, enc))
       {
@@ -847,10 +905,11 @@ namespace WFA
     /// </summary>
     /// <param name="csvContents">CSV内容二次元配列</param>
     /// <param name="savePath">保存パス</param>
-    private void RestoreXml(List<List<string>> csvContents, string savePath)
+    /// <param name="enc">エンコード</param>
+    private void RestoreXml(List<List<string>> csvContents, string savePath, Encoding enc)
     {
       // XMLドキュメント
-      XDocument doc = new XDocument(new XDeclaration("1.0", cbChcp.Text, null));
+      XDocument doc = new XDocument(new XDeclaration("1.0", enc.ToString(), null));
 
       // 内容ループ
       int cntr = 0;
@@ -1019,6 +1078,126 @@ namespace WFA
       }
 
       return enc;
+    }
+    #endregion
+
+
+    #region HTML→XML処理メソッド
+    private void HtmlToXml(string tgtPath, string outPath, Encoding enc)
+    {
+      // データセットクラスインスタンス生成
+      DataStore ds = new DataStore();
+
+      // Html採掘メソッド使用
+      bool bRet = MiningHtml(ds, tgtPath, enc);
+      if (!bRet) return;
+
+      // XML出力
+      using (StreamWriter swSub = new StreamWriter(outPath, false, enc))
+      {
+        // 階層数分ループ
+        for (int i = 0; i < ds.Html2XmlList.Count; i++)
+        {
+          // 階層順要素情報リスト
+          swSub.WriteLine(ds.Html2XmlList[i]);
+        }
+      }
+    }
+    #endregion
+
+    #region XML→CSV処理メソッド
+    private void XmlToCsv(string tgtPath, string outPath, Encoding enc)
+    {
+      // データセットクラスインスタンス生成
+      DataStore ds = new DataStore();
+
+      // Xml採掘メソッド使用
+      bool bRet = MiningXml(ds, tgtPath, enc);
+      if (!bRet) return;
+
+      // ElemInfo識別子付与
+      string outPathEI = $"{Path.GetFileNameWithoutExtension(outPath)}_ElemInfo.csv";
+
+      // CSV出力
+      using (StreamWriter swMain = new StreamWriter(outPath, false, enc))
+      using (StreamWriter swSub = new StreamWriter(outPathEI, false, enc))
+      {
+        // 階層数分ループ
+        for (int i = 0; i <= ds.TotalRowNum; i++)
+        {
+          // CSV変換後リスト
+          swMain.WriteLine(ds.Xml2CsvList[i]);
+          // 階層順要素情報リスト
+          swSub.WriteLine(ds.ElemInfo2CsvList[i]);
+        }
+      }
+    }
+    #endregion
+
+    #region CSV→XML処理メソッド
+    private bool CsvToXml(string tgtPath, string outPath, Encoding enc)
+    {
+      // CSV読み込みメソッド
+      List<List<string>> csvContents = DumpCsv(tgtPath, enc);
+
+      #region ヘッダ確認
+
+      // ヘッダ行ループ
+      int colIdx = 0;
+      bool isErrColOrder = false;
+      foreach (string x in csvContents[0])
+      {
+        colIdx++;
+
+        // 列名分岐
+        switch (x)
+        {
+          case "No":
+            // 列番号が正しくない場合、エラーフラグを立てる
+            if (colIdx != 1) isErrColOrder = true;
+            break;
+          case "フルパス":
+            if (colIdx != 2) isErrColOrder = true;
+            break;
+          case "階層数":
+            if (colIdx != 3) isErrColOrder = true;
+            break;
+          case "空要素":
+            if (colIdx != 4) isErrColOrder = true;
+            break;
+          case "要素名称":
+            if (colIdx != 5) isErrColOrder = true;
+            break;
+          case "値":
+            if (colIdx != 6) isErrColOrder = true;
+            break;
+
+          default:
+            // 属性系の場合
+            if (x.Contains("属性"))
+            {
+              break;
+            }
+            isErrColOrder = true;
+            break;
+        }
+
+        // 列エラーフラグが立っている場合
+        if (isErrColOrder)
+        {
+          MessageBox.Show("ヘッダ列エラー");
+          return false;
+        }
+      }
+
+      // ヘッダの内容が問題なかった場合、ヘッダ行削除
+      csvContents.RemoveAt(0);
+
+      #endregion
+
+      // XML復元メソッド
+      RestoreXml(csvContents, outPath, enc);
+      return true;
     }
     #endregion
   }
